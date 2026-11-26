@@ -2,6 +2,7 @@ package com.marmoraria.orcamentos.service;
 
 import com.marmoraria.orcamentos.entity.ItemOrcamento;
 import com.marmoraria.orcamentos.entity.Orcamento;
+import com.marmoraria.orcamentos.entity.UnidadeMedida;
 import com.marmoraria.orcamentos.exception.ResourceNotFoundException;
 import com.marmoraria.orcamentos.repository.ItemOrcamentoRepository;
 import com.marmoraria.orcamentos.repository.OrcamentoRepository;
@@ -60,6 +61,13 @@ public class ItemOrcamentoService {
 
     public void calcularValorTotal(ItemOrcamento itemOrcamento) {
         BigDecimal precoUnitario = itemOrcamento.getPrecoUnitario();
+
+        if ( (itemOrcamento.getProdutoServico() == null
+                || itemOrcamento.getProdutoServico().getUnidadeMedida() == UnidadeMedida.UN)
+                && itemOrcamento.getQuantidade().remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) != 0 ) {
+            throw new IllegalArgumentException("Quantidade deve ser um valor inteiro para itens em UN ou sem produto vinculado");
+        }
+
         if (precoUnitario == null) {
             // Campo legado: precoUnitario e o campo atual, valorUnitario e mantido
             // como fallback para compatibilidade com dados/chamadores antigos.
@@ -77,12 +85,13 @@ public class ItemOrcamentoService {
         }
 
         BigDecimal valorDesconto = valorOuZero(itemOrcamento.getValorDesconto());
-        BigDecimal quantidade = BigDecimal.valueOf(itemOrcamento.getQuantidade());
+        BigDecimal quantidade = itemOrcamento.getQuantidade();
         BigDecimal subtotal = arredondar(precoUnitario.multiply(quantidade).subtract(valorDesconto));
 
         if (subtotal.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Valor total do item nao pode ser negativo");
         }
+        if (itemOrcamento.getQuantidade() == null ||
 
         itemOrcamento.setSubtotal(subtotal);
         itemOrcamento.setValorTotal(subtotal);

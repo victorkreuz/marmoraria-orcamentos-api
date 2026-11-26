@@ -1,16 +1,7 @@
 package com.marmoraria.orcamentos.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.CascadeType;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -52,9 +43,10 @@ public class ItemOrcamento {
     @DecimalMin(value = "0.00", message = "Metros quadrados nao pode ser negativo")
     private BigDecimal metrosQuadrados;
 
-    @NotNull(message = "Quantidade e obrigatoria")
-    @Min(value = 1, message = "Quantidade deve ser maior que zero")
-    private Integer quantidade;
+    @NotNull(message = "Quantidade é obrigatória")
+    @DecimalMin(value = "0.0", inclusive = false, message = "Quantidade deve ser maior que zero")
+    @Column(precision = 19, scale = 2)
+    private BigDecimal quantidade;
 
     @DecimalMin(value = "0.00", message = "Preco unitario nao pode ser negativo")
     private BigDecimal precoUnitario;
