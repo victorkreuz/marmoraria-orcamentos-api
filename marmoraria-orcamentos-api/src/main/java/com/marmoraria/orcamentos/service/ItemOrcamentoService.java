@@ -2,10 +2,12 @@ package com.marmoraria.orcamentos.service;
 
 import com.marmoraria.orcamentos.entity.ItemOrcamento;
 import com.marmoraria.orcamentos.entity.Orcamento;
+import com.marmoraria.orcamentos.entity.ProdutoServico;
 import com.marmoraria.orcamentos.entity.UnidadeMedida;
 import com.marmoraria.orcamentos.exception.ResourceNotFoundException;
 import com.marmoraria.orcamentos.repository.ItemOrcamentoRepository;
 import com.marmoraria.orcamentos.repository.OrcamentoRepository;
+import com.marmoraria.orcamentos.repository.ProdutoServicoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ public class ItemOrcamentoService {
 
     @Autowired
     OrcamentoRepository orcamentoRepository;
+
+    @Autowired
+    ProdutoServicoRepository produtoServicoRepository;
 
     @Transactional
     public ItemOrcamento salvar(ItemOrcamento itemOrcamento) {
@@ -66,11 +71,7 @@ public class ItemOrcamentoService {
 
         BigDecimal precoUnitario = itemOrcamento.getPrecoUnitario();
 
-        if ((itemOrcamento.getProdutoServico() == null
-                || itemOrcamento.getProdutoServico().getUnidadeMedida() == UnidadeMedida.UN)
-                && itemOrcamento.getQuantidade().remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) != 0) {
-            throw new IllegalArgumentException("Quantidade deve ser um valor inteiro para itens em UN ou sem produto vinculado");
-        }
+        validarQuantidade(itemOrcamento);
 
         if (precoUnitario == null) {
             // Campo legado: precoUnitario e o campo atual, valorUnitario e mantido
@@ -97,6 +98,35 @@ public class ItemOrcamentoService {
         }
         itemOrcamento.setSubtotal(subtotal);
         itemOrcamento.setValorTotal(subtotal);
+    }
+
+    /**
+     * The client sends the product as just {"id": N}, so the unit of measure is not
+     * known until the product is loaded. Loading it here makes every path that
+     * creates or updates an item apply the same rule.
+     */
+    private void validarQuantidade(ItemOrcamento itemOrcamento) {
+        ProdutoServico produto = itemOrcamento.getProdutoServico();
+        if (produto != null && produto.getId() != null) {
+            produto = produtoServicoRepository.findById(produto.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Produto ou serviço não encontrado"));
+            itemOrcamento.setProdutoServico(produto);
+        }
+
+        BigDecimal quantidade = itemOrcamento.getQuantidade();
+        // stripTrailingZeros so that 1.500 and 2.00 are not seen as having extra decimals
+        if (quantidade.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Quantidade aceita no máximo 2 casas decimais");
+        }
+
+        UnidadeMedida unidade = produto == null ? null : produto.getUnidadeMedida();
+        boolean aceitaFracao = unidade == UnidadeMedida.M2 || unidade == UnidadeMedida.M3;
+        if (!aceitaFracao && quantidade.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Quantidade deve ser um valor inteiro para itens em UN ou sem produto vinculado");
+        }
+
+        // Same scale as the column, so the subtotal is computed from exactly what is stored.
+        itemOrcamento.setQuantidade(quantidade.setScale(2, RoundingMode.UNNECESSARY));
     }
 
     private BigDecimal arredondar(BigDecimal valor) {
