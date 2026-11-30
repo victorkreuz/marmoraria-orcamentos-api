@@ -60,11 +60,15 @@ public class ItemOrcamentoService {
     }
 
     public void calcularValorTotal(ItemOrcamento itemOrcamento) {
+        if (itemOrcamento.getQuantidade() == null) {
+            throw new IllegalArgumentException("Quantidade é obrigatória");
+        }
+
         BigDecimal precoUnitario = itemOrcamento.getPrecoUnitario();
 
-        if ( (itemOrcamento.getProdutoServico() == null
+        if ((itemOrcamento.getProdutoServico() == null
                 || itemOrcamento.getProdutoServico().getUnidadeMedida() == UnidadeMedida.UN)
-                && itemOrcamento.getQuantidade().remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) != 0 ) {
+                && itemOrcamento.getQuantidade().remainder(BigDecimal.ONE).compareTo(BigDecimal.ZERO) != 0) {
             throw new IllegalArgumentException("Quantidade deve ser um valor inteiro para itens em UN ou sem produto vinculado");
         }
 
@@ -91,8 +95,6 @@ public class ItemOrcamentoService {
         if (subtotal.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Valor total do item nao pode ser negativo");
         }
-        if (itemOrcamento.getQuantidade() == null ||
-
         itemOrcamento.setSubtotal(subtotal);
         itemOrcamento.setValorTotal(subtotal);
     }
