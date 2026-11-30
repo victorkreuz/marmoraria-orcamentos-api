@@ -50,7 +50,7 @@ class OrcamentoDocumentoServiceTest {
     private ItemOrcamento itemComOrdem(String nome, int ordem) {
         ItemOrcamento item = new ItemOrcamento();
         item.setNome(nome);
-        item.setQuantidade(1);
+        item.setQuantidade(BigDecimal.ONE);
         item.setPrecoUnitario(BigDecimal.TEN);
         item.setValorTotal(BigDecimal.TEN);
         item.setOrdem(ordem);
@@ -168,5 +168,30 @@ class OrcamentoDocumentoServiceTest {
 
         long ocorrencias = html.split("1\\.234,56", -1).length - 1;
         assertThat(ocorrencias).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void quantidadeInteiraSaiSemDecimaisEFracionadaComVirgula() {
+        orcamento.setItemOrcamentoList(List.of());
+        service.gerarHtml(1L, null);
+
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("2.00"))).isEqualTo("2");
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("2"))).isEqualTo("2");
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("3.50"))).isEqualTo("3,50");
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("3.5"))).isEqualTo("3,50");
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("12.25"))).isEqualTo("12,25");
+        assertThat(OrcamentoDocumentoService.formatarQuantidade(new BigDecimal("10"))).isEqualTo("10");
+    }
+
+    @Test
+    void quantidadeFracionadaApareceComVirgulaNoHtml() {
+        ItemOrcamento item = itemComOrdem("Bancada de Granito", 0);
+        item.setQuantidade(new BigDecimal("3.50"));
+        orcamento.setItemOrcamentoList(List.of(item));
+
+        String html = service.gerarHtml(1L, null);
+
+        assertThat(html).contains("<td class=\"col-qty\">3,50</td>");
+        assertThat(html).doesNotContain("3.50");
     }
 }

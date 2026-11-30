@@ -1,6 +1,8 @@
 package com.marmoraria.orcamentos.service;
 
 import com.marmoraria.orcamentos.entity.ItemOrcamento;
+import com.marmoraria.orcamentos.entity.ProdutoServico;
+import com.marmoraria.orcamentos.entity.UnidadeMedida;
 import com.marmoraria.orcamentos.repository.ItemOrcamentoRepository;
 import com.marmoraria.orcamentos.repository.OrcamentoRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,14 +34,14 @@ class ItemOrcamentoServiceTest {
     @BeforeEach
     void setUp() {
         item = new ItemOrcamento();
-        item.setQuantidade(1);
+        item.setQuantidade(BigDecimal.ONE);
         item.setPrecoUnitario(new BigDecimal("100.00"));
         item.setFreteIncluso(true);
     }
 
     @Test
     void calcularValorTotal_semDesconto_subtotalEhPrecoVezesQuantidade() {
-        item.setQuantidade(3);
+        item.setQuantidade(new BigDecimal("3"));
         item.setPrecoUnitario(new BigDecimal("50.00"));
 
         service.calcularValorTotal(item);
@@ -121,11 +123,68 @@ class ItemOrcamentoServiceTest {
     @Test
     void calcularValorTotal_arredondamentoHalfUp() {
         item.setPrecoUnitario(new BigDecimal("33.333"));
-        item.setQuantidade(3);
+        item.setQuantidade(new BigDecimal("3"));
 
         service.calcularValorTotal(item);
 
         // 33.333 * 3 = 99.999 → rounds to 100.00 with HALF_UP
         assertThat(item.getSubtotal()).isEqualByComparingTo("100.00");
+    }
+
+    private ProdutoServico produtoEm(UnidadeMedida unidade) {
+        ProdutoServico produto = new ProdutoServico();
+        produto.setUnidadeMedida(unidade);
+        return produto;
+    }
+
+    @Test
+    void calcularValorTotal_produtoM2ComQuantidadeFracionada_calculaSubtotal() {
+        item.setProdutoServico(produtoEm(UnidadeMedida.M2));
+        item.setQuantidade(new BigDecimal("3.50"));
+        item.setPrecoUnitario(new BigDecimal("100.00"));
+
+        service.calcularValorTotal(item);
+
+        assertThat(item.getSubtotal()).isEqualByComparingTo("350.00");
+    }
+
+    @Test
+    void calcularValorTotal_produtoUnComQuantidadeInteira_calculaSubtotal() {
+        item.setProdutoServico(produtoEm(UnidadeMedida.UN));
+        item.setQuantidade(new BigDecimal("2"));
+        item.setPrecoUnitario(new BigDecimal("40.00"));
+
+        service.calcularValorTotal(item);
+
+        assertThat(item.getSubtotal()).isEqualByComparingTo("80.00");
+    }
+
+    @Test
+    void calcularValorTotal_produtoUnComQuantidadeFracionada_lancaExcecao() {
+        item.setProdutoServico(produtoEm(UnidadeMedida.UN));
+        item.setQuantidade(new BigDecimal("1.50"));
+
+        assertThatThrownBy(() -> service.calcularValorTotal(item))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Quantidade deve ser um valor inteiro");
+    }
+
+    @Test
+    void calcularValorTotal_itemSemProdutoComQuantidadeFracionada_lancaExcecao() {
+        item.setProdutoServico(null);
+        item.setQuantidade(new BigDecimal("1.50"));
+
+        assertThatThrownBy(() -> service.calcularValorTotal(item))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Quantidade deve ser um valor inteiro");
+    }
+
+    @Test
+    void calcularValorTotal_quantidadeNula_lancaExcecaoClaraEmVezDeNullPointer() {
+        item.setQuantidade(null);
+
+        assertThatThrownBy(() -> service.calcularValorTotal(item))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Quantidade é obrigatória");
     }
 }
