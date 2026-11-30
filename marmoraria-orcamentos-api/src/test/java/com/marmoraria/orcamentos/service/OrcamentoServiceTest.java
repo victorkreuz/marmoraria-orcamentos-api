@@ -55,7 +55,7 @@ class OrcamentoServiceTest {
     private ItemOrcamento itemCom(String preco, int qtd) {
         ItemOrcamento item = new ItemOrcamento();
         item.setPrecoUnitario(new BigDecimal(preco));
-        item.setQuantidade(qtd);
+        item.setQuantidade(BigDecimal.valueOf(qtd));
         item.setSubtotal(new BigDecimal(preco).multiply(BigDecimal.valueOf(qtd)));
         item.setFreteIncluso(true);
         return item;
