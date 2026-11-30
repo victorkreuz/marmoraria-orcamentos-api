@@ -18,6 +18,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -428,7 +429,7 @@ public class OrcamentoDocumentoService {
             dadosItem.put("NOME_ITEM", esc(nomeItem(item)));
             dadosItem.put("DESCRICAO_ITEM", esc(descricaoItem(item)));
             dadosItem.put("UNIDADE_ITEM", esc(unidadeItem(item)));
-            dadosItem.put("QUANTIDADE", esc(valor(item.getQuantidade())));
+            dadosItem.put("QUANTIDADE", esc(formatarQuantidade(item.getQuantidade())));
             dadosItem.put("PRECO_UNITARIO", esc(formatarMoeda(item.getPrecoUnitario())));
             dadosItem.put("SUBTOTAL_ITEM", esc(formatarMoeda(item.getValorTotal())));
             itensHtml.append(renderizar("item.html", dadosItem));
@@ -714,6 +715,21 @@ public class OrcamentoDocumentoService {
 
     private String formatarData(LocalDate data) {
         return data == null ? "-" : DATA_FORMATTER.format(data);
+    }
+
+    static String formatarQuantidade(BigDecimal quantidade) {
+        if (quantidade == null) {
+            return "";
+        }
+        BigDecimal valor = quantidade.stripTrailingZeros();
+        if (valor.scale() <= 0) {
+            return valor.setScale(0, RoundingMode.UNNECESSARY).toPlainString();
+        }
+        NumberFormat format = NumberFormat.getNumberInstance(LOCALE_BR);
+        format.setGroupingUsed(false);
+        format.setMinimumFractionDigits(2);
+        format.setMaximumFractionDigits(2);
+        return format.format(quantidade);
     }
 
     private String formatarMoeda(BigDecimal valor) {
